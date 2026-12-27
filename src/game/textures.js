@@ -324,7 +324,7 @@ export function createTireTreadTexture() {
  * so metallic clearcoat car paint reflects realistic blue sky, warm sun,
  * golden horizon, and dark asphalt underneath.
  */
-export function createOutdoorEnvMap(renderer) {
+export function createOutdoorEnvMap(renderer, sky) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
 
@@ -336,8 +336,8 @@ export function createOutdoorEnvMap(renderer) {
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      topColor: { value: new THREE.Color(0x0ea5e9) },
-      horizonColor: { value: new THREE.Color(0xfff4de) },
+      sunset: { value: sky },
+      horizonColor: { value: new THREE.Color(0xf69b51) },
       groundColor: { value: new THREE.Color(0x27303f) },
       sunDir: { value: new THREE.Vector3(0.42, 0.36, -0.83).normalize() },
     },
@@ -350,7 +350,7 @@ export function createOutdoorEnvMap(renderer) {
       }
     `,
     fragmentShader: `
-      uniform vec3 topColor;
+      uniform sampler2D sunset;
       uniform vec3 horizonColor;
       uniform vec3 groundColor;
       uniform vec3 sunDir;
@@ -359,7 +359,7 @@ export function createOutdoorEnvMap(renderer) {
         vec3 d = normalize(vWorldPos);
         float h = d.y;
         vec3 col = h >= 0.0
-          ? mix(horizonColor, topColor, pow(clamp(h, 0.0, 1.0), 0.52))
+          ? texture2D(sunset, vec2(.5 + atan(d.x, abs(d.z)) / 3.15, .31 + h * .69)).rgb * 1.6
           : mix(horizonColor, groundColor, pow(clamp(-h, 0.0, 1.0), 0.35));
         float sunAmt = max(dot(d, sunDir), 0.0);
         col += vec3(1.0, 0.92, 0.72) * pow(sunAmt, 14.0) * 0.9;
@@ -395,7 +395,9 @@ export function createOutdoorEnvMap(renderer) {
 
   const renderTarget = pmrem.fromScene(envScene, 0.035);
   pmrem.dispose();
-  skyGeo.dispose();
-  skyMat.dispose();
+  envScene.children.forEach(mesh => {
+    mesh.geometry.dispose();
+    mesh.material.dispose();
+  });
   return renderTarget;
 }

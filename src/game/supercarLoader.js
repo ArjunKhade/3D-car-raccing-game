@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
-import { createGlowTexture } from './textures';
+import { createGlowTexture, createLicensePlateTexture } from './textures';
 
 let cachedTemplatePromise = null;
 let sharedRedGlowTex = null;
@@ -44,10 +44,12 @@ export function loadFerrariTemplate() {
       '/models/ferrari.glb',
       (gltf) => {
         const baseModel = gltf.scene.children[0];
+        dracoLoader.dispose();
         resolve({ baseModel, aoTex });
       },
       undefined,
       (err) => {
+        dracoLoader.dispose();
         cachedTemplatePromise = null;
         reject(err);
       }
@@ -75,12 +77,12 @@ export function createFerrariInstance({
 
   const bodyMat = new THREE.MeshPhysicalMaterial({
     color: bodyColor,
-    metalness: isPlayer ? 0.72 : 0.68,
+    metalness: isPlayer ? 0.61 : 0.55,
     roughness: 0.24,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
-    reflectivity: 1.0,
-    envMapIntensity: 1.45,
+    reflectivity: .34,
+    envMapIntensity: .72,
   });
 
   const rimMat = new THREE.MeshStandardMaterial({
@@ -103,14 +105,14 @@ export function createFerrariInstance({
     roughness: 0.05,
     clearcoat: 1.0,
     clearcoatRoughness: 0.03,
-    reflectivity: 1.0,
-    envMapIntensity: 1.25,
+    reflectivity: .52,
+    envMapIntensity: .56,
   });
 
   // Enable cast shadows across the sculpted body & wheels
   carModel.traverse((node) => {
     if (node.isMesh) {
-      node.castShadow = true;
+      node.castShadow = ['body', 'glass', 'tire'].includes(node.name);
       node.receiveShadow = true;
     }
   });
@@ -166,6 +168,17 @@ export function createFerrariInstance({
   });
 
   if (isPlayer) {
+    const lights = carModel.getObjectByName('lights_red');
+    if (lights) lights.material = tailBarMat;
+    const plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(.51, .135),
+      new THREE.MeshBasicMaterial({ map: createLicensePlateTexture('APEX  01', '#101016', '#fff9c2', '#ffce16') })
+    );
+    plate.position.set(0, .626, 2.28);
+    carModel.add(plate);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.061, .071, 28),
+      new THREE.MeshBasicMaterial({ color: 0xff501a, toneMapped: false }));
+
     // Reactive glowing flares positioned cleanly over the Ferrari 458 twin rear taillights
     for (const side of [-1, 1]) {
       const glow = new THREE.Sprite(
@@ -177,7 +190,10 @@ export function createFerrariInstance({
           depthWrite: false,
         })
       );
-      glow.position.set(side * 0.64, 0.83, 2.18);
+      glow.position.set(side * .76, .919, 2.181);
+      const led = ring.clone();
+      led.position.copy(glow.position);
+      carModel.add(led);
       glow.scale.set(0.48, 0.34, 1);
       carModel.add(glow);
       brakeGlowSprites.push(glow);

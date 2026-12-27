@@ -1,3 +1,4 @@
+import { COLORS } from './race';
 /**
  * Modern HiDPI perspective highway radar renderer (inspired by Forza / Tesla ADAS).
  * Draws a sleek circular dark-glass telemetry scope with tapered perspective lanes,
@@ -59,7 +60,7 @@ export function drawModernRadar({
   // Subtle concentric telemetry sweep pulse
   const sweepPhase = ((now * 0.00055 * (1 + speedNorm * 0.65)) % 1);
   const sweepR = 14 + sweepPhase * (radius + 26);
-  ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - sweepPhase) * 0.16})`;
+  ctx.strokeStyle = `rgba(255, 214, 24, ${(1 - sweepPhase) * 0.16})`;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(cx, cssH - 28, sweepR, -Math.PI, 0);
@@ -120,9 +121,9 @@ export function drawModernRadar({
     const eBot = project(side * halfRoadWorld, -12);
     const eTop = project(side * halfRoadWorld, MAP_LOOKAHEAD);
     const edgeGrad = ctx.createLinearGradient(eBot.x, eBot.y, eTop.x, eTop.y);
-    edgeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.75)');
-    edgeGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.35)');
-    edgeGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    edgeGrad.addColorStop(0, 'rgba(255, 214, 24, 0.75)');
+    edgeGrad.addColorStop(0.65, 'rgba(255, 214, 24, 0.35)');
+    edgeGrad.addColorStop(1, 'rgba(255, 214, 24, 0)');
     ctx.strokeStyle = edgeGrad;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -158,9 +159,9 @@ export function drawModernRadar({
   const alTL = project(activeLaneCenter - laneWidth / 2, MAP_LOOKAHEAD);
   const alTR = project(activeLaneCenter + laneWidth / 2, MAP_LOOKAHEAD);
   const laneGrad = ctx.createLinearGradient(cx, playerY, cx, horizonY);
-  laneGrad.addColorStop(0, isGameOver ? 'rgba(239, 68, 68, 0.22)' : 'rgba(56, 189, 248, 0.17)');
-  laneGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.05)');
-  laneGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  laneGrad.addColorStop(0, isGameOver ? 'rgba(239, 68, 68, 0.22)' : 'rgba(255, 214, 24, 0.17)');
+  laneGrad.addColorStop(0.65, 'rgba(255, 214, 24, 0.05)');
+  laneGrad.addColorStop(1, 'rgba(255, 214, 24, 0)');
   ctx.fillStyle = laneGrad;
   ctx.beginPath();
   ctx.moveTo(alBL.x, alBL.y);
@@ -175,11 +176,11 @@ export function drawModernRadar({
   let rightBlindSpot = false;
   const visible = [];
   for (const e of enemies) {
-    const ahead = -e.mesh.position.z;
+    const ahead = e.distance - totalDistance;
     if (ahead >= -12 && ahead <= MAP_LOOKAHEAD) {
       visible.push({ e, ahead });
       if (ahead > -8 && ahead < 26) {
-        const dx = e.mesh.position.x - playerX;
+        const dx = e.x - playerX;
         if (dx < -1.5 && dx > -5.5) leftBlindSpot = true;
         if (dx > 1.5 && dx < 5.5) rightBlindSpot = true;
       }
@@ -188,8 +189,8 @@ export function drawModernRadar({
   visible.sort((a, b) => b.ahead - a.ahead);
 
   for (const { e, ahead } of visible) {
-    const p = project(e.mesh.position.x, ahead);
-    const sameLane = Math.abs(e.mesh.position.x - playerX) < 1.9;
+    const p = project(e.x, ahead);
+    const sameLane = Math.abs(e.x - playerX) < 1.9;
     const isDanger = sameLane && ahead > 0 && ahead < 46;
 
     const cw = Math.max(5.5, 11.5 * p.scale);
@@ -223,7 +224,7 @@ export function drawModernRadar({
     ctx.fillRect(p.x - cw * 0.4, p.y + ch * 0.35, cw * 0.8, ch * 0.8);
 
     // Sleek rounded capsule representing the car
-    ctx.fillStyle = e.colorCss;
+    ctx.fillStyle = '#' + COLORS[e.paint].toString(16).padStart(6, '0');
     ctx.beginPath();
     ctx.roundRect(p.x - cw / 2, p.y - ch / 2, cw, ch, Math.max(2, cw * 0.32));
     ctx.fill();
@@ -265,8 +266,8 @@ export function drawModernRadar({
   // --- Player Vehicle Marker (Luminous Futuristic Arrow) ---
   const pp = project(playerX, 0);
   const coneGrad = ctx.createLinearGradient(pp.x, pp.y, pp.x, pp.y - 36);
-  coneGrad.addColorStop(0, isGameOver ? 'rgba(239, 68, 68, 0.32)' : 'rgba(56, 189, 248, 0.34)');
-  coneGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  coneGrad.addColorStop(0, isGameOver ? 'rgba(239, 68, 68, 0.32)' : 'rgba(255, 214, 24, 0.34)');
+  coneGrad.addColorStop(1, 'rgba(255, 214, 24, 0)');
   ctx.fillStyle = coneGrad;
   ctx.beginPath();
   ctx.moveTo(pp.x - 4, pp.y - 4);
@@ -278,9 +279,9 @@ export function drawModernRadar({
 
   ctx.save();
   ctx.translate(pp.x, pp.y);
-  ctx.shadowColor = isGameOver ? '#ef4444' : '#38bdf8';
+  ctx.shadowColor = isGameOver ? '#ef4444' : '#ffd618';
   ctx.shadowBlur = 12;
-  ctx.fillStyle = isGameOver ? '#ef4444' : '#38bdf8';
+  ctx.fillStyle = isGameOver ? '#ef4444' : '#ffd618';
   ctx.beginPath();
   ctx.moveTo(0, -10.5);
   ctx.lineTo(7.5, 6.5);
@@ -311,7 +312,7 @@ export function drawModernRadar({
   // --- Sleek Metallic Outer Bezel Ring + Cardinal Tick Marks ---
   const ringGrad = ctx.createLinearGradient(cx, cy - radius, cx, cy + radius);
   ringGrad.addColorStop(0, 'rgba(148, 163, 184, 0.52)');
-  ringGrad.addColorStop(0.5, 'rgba(56, 189, 248, 0.42)');
+  ringGrad.addColorStop(0.5, 'rgba(255, 214, 24, 0.42)');
   ringGrad.addColorStop(1, 'rgba(255, 255, 255, 0.25)');
   ctx.strokeStyle = ringGrad;
   ctx.lineWidth = 1.6;
@@ -320,7 +321,7 @@ export function drawModernRadar({
   ctx.stroke();
 
   // Subtle outer ambient glow arc on top (speed-reactive telemetry highlight!)
-  ctx.strokeStyle = speedNorm > 0.78 ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.85)';
+  ctx.strokeStyle = speedNorm > 0.78 ? 'rgba(239, 68, 68, 0.85)' : 'rgba(255, 214, 24, 0.85)';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   const arcHalf = 0.2 + speedNorm * 0.65;

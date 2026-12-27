@@ -59,9 +59,6 @@ export class SoundEngine {
       if (this.ctx?.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-      if (!this.loopsStarted && Object.keys(this.buffers).length > 0) {
-        this._startLoops();
-      }
       return;
     }
 
